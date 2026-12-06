@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>羽球社分帳系統</title>
+<style>
+  :root {
+    --primary: #FF6B35;
+    --primary-dark: #E55A2B;
+    --secondary: #004E89;
+    --accent: #F7C948;
+    --bg: #FFF8F0;
+    --card-bg: #FFFFFF;
+    --text: #2D2D2D;
+    --text-light: #6B7280;
+    --success: #10B981;
+    --danger: #EF4444;
+    --border: #E5E7EB;
+    --shadow: 0 4px 16px rgba(255, 107, 53, 0.12);
+    --radius: 16px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 80px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, var(--primary) 0%, #FF8F65 100%);
+    color: white;
+    padding: 24px 20px 20px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 4px 20px rgba(255, 107, 53, 0.3);
+  }
+  .header h1 { font-size: 24px; font-weight: 800; letter-spacing: 1px; }
+  .header p { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    background: var(--card-bg);
+    border-bottom: 2px solid var(--border);
+    position: sticky;
+    top: 72px;
+    z-index: 99;
+  }
+  .tab {
+    flex: 1;
+    padding: 14px 8px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-light);
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .tab:hover { background: #FFF1E8; }
+  .tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    background: #FFF1E8;
+  }
+
+  /* Container */
+  .container { max-width: 600px; margin: 0 auto; padding: 16px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+    border: 1px solid rgba(255, 107, 53, 0.08);
+  }
+  .card-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .icon { font-size: 20px; }
+
+  /* Form elements */
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-light);
+    margin-bottom: 6px;
+  }
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    font-size: 15px;
+    transition: border-color 0.2s;
+    outline: none;
+    font-family: inherit;
+  }
+  input:focus { border-color: var(--primary); }
+
+  .form-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .form-row > div { flex: 1; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary), #FF8F65);
+    color: white;
+    box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(255, 107, 53, 0.4); }
+  .btn-secondary {
+    background: linear-gradient(135deg, var(--secondary), #0066B3);
+    color: white;
+    box-shadow: 0 4px 12px rgba(0, 78, 137, 0.3);
+  }
+  .btn-sm { padding: 8px 16px; font-size: 13px; border-radius: 10px; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-outline {
+    background: transparent;
+    border: 2px solid var(--border);
+    color: var(--text-light);
+  }
+  .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+
+  /* Member list */
+  .member-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .member-item:last-child { border-bottom: none; }
+  .member-name { font-weight: 600; font-size: 15px; }
+  .member-meta { font-size: 12px; color: var(--text-light); }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .badge-new { background: #FEF3C7; color: #92400E; }
+  .badge-veteran { background: #D1FAE5; color: #065F46; }
+
+  /* Checkbox list */
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+    user-select: none;
+  }
+  .check-item:hover { background: #FFF1E8; }
+  .check-item.checked { background: #FFF1E8; }
+  .check-box {
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .check-item.checked .check-box {
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+  .check-box::after {
+    content: '✓';
+    color: white;
+    font-size: 14px;
+    font-weight: 700;
+    opacity: 0;
+  }
+  .check-item.checked .check-box::after { opacity: 1; }
+  .check-label { flex: 1; font-weight: 500; }
+
+  /* Activity card */
+  .activity-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--primary);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .activity-card:hover { transform: translateX(4px); }
+  .activity-date { font-size: 13px; color: var(--text-light); font-weight: 600; }
+  .activity-summary { font-size: 15px; font-weight: 700; margin-top: 4px; }
+  .activity-cost { font-size: 20px; color: var(--primary); font-weight: 800; margin-top: 6px; }
+
+  /* Detail modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    justify-content: center;
+    align-items: flex-end;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--card-bg);
+    border-radius: 24px 24px 0 0;
+    width: 100%;
+    max-width: 600px;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 24px 20px 40px;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle {
+    width: 40px; height: 4px; background: var(--border); border-radius: 4px;
+    margin: 0 auto 20px;
+  }
+  .modal h2 { font-size: 18px; margin-bottom: 20px; text-align: center; }
+
+  /* Cost breakdown table */
+  .breakdown-table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  .breakdown-table th {
+    text-align: left; font-size: 12px; color: var(--text-light);
+    padding: 8px 6px; border-bottom: 2px solid var(--border); font-weight: 700;
+  }
+  .breakdown-table td {
+    padding: 10px 6px; font-size: 14px; border-bottom: 1px solid var(--border);
+  }
+  .breakdown-table tr:last-child td { border-bottom: none; font-weight: 700; }
+  .amount { text-align: right; font-weight: 600; white-space: nowrap; }
+
+  /* Empty state */
+  .empty {
+    text-align: center; padding: 48px 20px; color: var(--text-light);
+  }
+  .empty .icon { font-size: 48px; margin-bottom: 12px; }
+  .empty p { font-size: 15px; }
+
+  /* Summary bar */
+  .summary-bar {
+    display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 4px;
+  }
+  .summary-item {
+    flex-shrink: 0; background: var(--card-bg); border-radius: 12px;
+    padding: 14px 18px; box-shadow: var(--shadow); text-align: center; min-width: 100px;
+  }
+  .summary-item .label { font-size: 11px; color: var(--text-light); font-weight: 600; }
+  .summary-item .value { font-size: 20px; font-weight: 800; color: var(--primary); margin-top: 4px; }
+
+  /* Settings */
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+  }
+  .setting-row:last-child { border-bottom: none; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+    background: var(--text); color: white; padding: 12px 24px; border-radius: 12px;
+    font-size: 14px; font-weight: 600; z-index: 300; opacity: 0;
+    transition: opacity 0.3s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Add form inline */
+  .add-inline { display: flex; gap: 8px; margin-bottom: 12px; }
+  .add-inline input { flex: 1; }
+
+  /* Select all bar */
+  .select-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px; background: #FFF1E8; border-radius: 12px; margin-bottom: 12px;
+  }
+  .select-bar span { font-size: 13px; font-weight: 600; color: var(--primary); }
+
+  /* Week label */
+  .week-label {
+    font-size: 14px; color: var(--text-light); margin-bottom: 8px; font-weight: 600;
+  }
+
+  /* Delete button on activity */
+  .activity-actions { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏸 羽球社分帳系統</h1>
+  <p>輕鬆分帳，專注打球！</p>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-page="members">社員名單</div>
+  <div class="tab" data-page="activities">活動記錄</div>
+  <div class="tab" data-page="summary">總覽</div>
+  <div class="tab" data-page="settings">設定</div>
+</div>
+
+<div class="container">
+
+  <!-- MEMBERS PAGE -->
+  <div id="page-members" class="page active">
+    <div class="card">
+      <div class="card-title"><span class="icon">👥</span> 社員名單</div>
+      <div class="add-inline">
+        <input type="text" id="memberInput" placeholder="輸入姓名..." onkeydown="if(event.key==='Enter')addMember()">
+        <button class="btn btn-primary btn-sm" onclick="addMember()">加入</button>
+      </div>
+      <div id="memberList"></div>
+    </div>
+  </div>
+
+  <!-- ACTIVITIES PAGE -->
+  <div id="page-activities" class="page">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div class="card-title" style="margin-bottom:0;"><span class="icon">📋</span> 活動記錄</div>
+        <button class="btn btn-primary btn-sm" onclick="openNewActivity()">＋ 新增活動</button>
+      </div>
+    </div>
+    <div id="activityList"></div>
+  </div>
+
+  <!-- SUMMARY PAGE -->
+  <div id="page-summary" class="page">
+    <div class="summary-bar" id="summaryBar"></div>
+    <div id="summaryContent"></div>
+  </div>
+
+  <!-- SETTINGS PAGE -->
+  <div id="page-settings" class="page">
+    <div class="card">
+      <div class="card-title"><span class="icon">⚙️</span> 基本設定</div>
+      <div class="form-row">
+        <div>
+          <label>新人優惠次數</label>
+          <input type="number" id="settingNewbieCount" value="2" min="0" onchange="saveSettings()">
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">🗄️</span> 資料管理</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="btn btn-outline" onclick="exportData()">📤 匯出資料</button>
+        <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">📥 匯入資料</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+        <button class="btn btn-danger btn-sm" onclick="clearAllData()" style="margin-top:8px;">🗑️ 清除所有資料</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Activity Detail Modal -->
+<div class="modal-overlay" id="activityModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<!-- New Activity Modal -->
+<div class="modal-overlay" id="newActivityModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>🏸 新增活動</h2>
+    <div id="newActivityContent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA LAYER =====
+const STORAGE_KEY = 'badminton_split';
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) return JSON.parse(raw);
+  return { members: [], activities: [], settings: { newbieCount: 2 } };
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+let data = loadData();
+
+// ===== TABS =====
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-' + tab.dataset.page).classList.add('active');
+    if (tab.dataset.page === 'summary') renderSummary();
+  });
+});
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ===== MEMBERS =====
+function addMember() {
+  const input = document.getElementById('memberInput');
+  const name = input.value.trim();
+  if (!name) return;
+  if (data.members.find(m => m.name === name)) { showToast('此人已在名單中'); return; }
+  data.members.push({ id: Date.now(), name, joinOrder: data.members.length + 1 });
+  saveData(data);
+  input.value = '';
+  renderMembers();
+  showToast('已加入 ' + name);
+}
+
+function removeMember(id) {
+  if (!confirm('確定要移除此社員？')) return;
+  data.members = data.members.filter(m => m.id !== id);
+  saveData(data);
+  renderMembers();
+  showToast('已移除');
+}
+
+function renderMembers() {
+  const container = document.getElementById('memberList');
+  if (data.members.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="icon">👤</div><p>尚無社員，請先加入名單</p></div>';
+    return;
+  }
+  const newbieCount = data.settings.newbieCount || 2;
+  container.innerHTML = data.members.map(m => {
+    const attendances = countAttendance(m.id);
+    const isNewbie = attendances < newbieCount;
+    return `<div class="member-item">
+      <div>
+        <div class="member-name">${esc(m.name)}</div>
+        <div class="member-meta">已參加 ${attendances} 次</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        ${isNewbie ? `<span class="badge badge-new">新人 (${attendances}/${newbieCount})</span>` : '<span class="badge badge-veteran">老手 ✓</span>'}
+        <button class="btn btn-danger btn-sm" style="padding:6px 10px;font-size:12px;" onclick="removeMember(${m.id})">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function countAttendance(memberId) {
+  let count = 0;
+  data.activities.forEach(act => {
+    if (act.attendees.includes(memberId)) count++;
+  });
+  return count;
+}
+
+// ===== ACTIVITIES =====
+function openNewActivity() {
+  if (data.members.length === 0) { showToast('請先加入社員名單'); return; }
+  const container = document.getElementById('newActivityContent');
+  container.innerHTML = `
+    <div class="form-row">
+      <div>
+        <label>活動日期</label>
+        <input type="date" id="actDate" value="${todayStr()}">
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>場地費（總額）</label>
+        <input type="number" id="actCourtFee" placeholder="例如 1200" min="0">
+      </div>
+      <div>
+        <label>球價（每桶）</label>
+        <input type="number" id="actShuttlePrice" placeholder="例如 150" min="0">
+      </div>
+      <div>
+        <label>球數（桶）</label>
+        <input type="number" id="actShuttleCount" placeholder="例如 3" min="0" step="0.5">
+      </div>
+    </div>
+    <div class="select-bar">
+      <span>👥 出席者</span>
+      <button class="btn btn-outline btn-sm" onclick="toggleAllAttendees(true)">全選</button>
+    </div>
+    <div id="attendeeList"></div>
+    <div style="display:flex;gap:10px;margin-top:20px;">
+      <button class="btn btn-outline" style="flex:1;" onclick="closeNewActivity()">取消</button>
+      <button class="btn btn-primary" style="flex:2;" onclick="saveActivity()">儲存活動</button>
+    </div>
+  `;
+  renderAttendeeCheckboxes();
+  document.getElementById('newActivityModal').classList.add('show');
+}
+
+function renderAttendeeCheckboxes() {
+  const container = document.getElementById('attendeeList');
+  container.innerHTML = data.members.map(m => {
+    const attendances = countAttendance(m.id);
+    const newbieCount = data.settings.newbieCount || 2;
+    const isNewbie = attendances < newbieCount;
+    return `<div class="check-item" onclick="toggleCheck(this)" data-id="${m.id}">
+      <div class="check-box"></div>
+      <span class="check-label">${esc(m.name)}${isNewbie ? ' 👶' : ''}</span>
+    </div>`;
+  }).join('');
+}
+
+function toggleCheck(el) { el.classList.toggle('checked'); }
+function toggleAllAttendees(on) {
+  document.querySelectorAll('#attendeeList .check-item').forEach(el => {
+    if (on) el.classList.add('checked'); else el.classList.remove('checked');
+  });
+}
+
+function closeNewActivity() {
+  document.getElementById('newActivityModal').classList.remove('show');
+}
+
+function saveActivity() {
+  const date = document.getElementById('actDate').value;
+  const courtFee = parseFloat(document.getElementById('actCourtFee').value) || 0;
+  const shuttlePrice = parseFloat(document.getElementById('actShuttlePrice').value) || 0;
+  const shuttleCount = parseFloat(document.getElementById('actShuttleCount').value) || 0;
+  const attendees = [];
+  document.querySelectorAll('#attendeeList .check-item.checked').forEach(el => {
+    attendees.push(parseInt(el.dataset.id));
+  });
+
+  if (!date) { showToast('請選擇日期'); return; }
+  if (courtFee <= 0 && shuttlePrice * shuttleCount <= 0) { showToast('請輸入費用'); return; }
+  if (attendees.length === 0) { showToast('請勾選出席者'); return; }
+
+  const act = {
+    id: Date.now(),
+    date,
+    courtFee,
+    shuttlePrice,
+    shuttleCount,
+    attendees
+  };
+  data.activities.push(act);
+  saveData(data);
+  closeNewActivity();
+  renderActivities();
+  showToast('活動已儲存');
+}
+
+function deleteActivity(id) {
+  if (!confirm('確定要刪除此活動記錄？')) return;
+  data.activities = data.activities.filter(a => a.id !== id);
+  saveData(data);
+  document.getElementById('activityModal').classList.remove('show');
+  renderActivities();
+  showToast('已刪除');
+}
+
+function renderActivities() {
+  const container = document.getElementById('activityList');
+  if (data.activities.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="icon">📋</div><p>尚無活動記錄<br>點擊「＋ 新增活動」開始吧！</p></div>';
+    return;
+  }
+  const sorted = [...data.activities].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  container.innerHTML = sorted.map(act => {
+    const total = act.courtFee + act.shuttlePrice * act.shuttleCount;
+    const perPerson = calcPerPerson(act);
+    return `<div class="activity-card" onclick="showActivityDetail(${act.id})">
+      <div class="activity-date">${formatDate(act.date)}</div>
+      <div class="activity-summary">${act.attendees.length} 人參加</div>
+      <div class="activity-cost">每人 ${perPerson} 元</div>
+    </div>`;
+  }).join('');
+}
+
+function calcPerPerson(act) {
+  const newbieCount = data.settings.newbieCount || 2;
+  const shuttleTotal = act.shuttlePrice * act.shuttleCount;
+  let totalCost = act.courtFee + shuttleTotal;
+  let totalShares = 0;
+  let newbieCourtDiscount = 0;
+
+  act.attendees.forEach(mid => {
+    const attendances = countAttendanceForMemberBefore(act.id, mid);
+    const isNewbie = attendances < newbieCount;
+    if (isNewbie) {
+      // Newbie pays half court fee
+      totalShares += 0.5;
+      newbieCourtDiscount += act.courtFee * 0.5 / act.attendees.length;
+    } else {
+      totalShares += 1;
+    }
+  });
+
+  if (totalShares === 0) return 0;
+  // Each share = (courtFee + shuttleTotal) / totalShares, but newbie already gets half court discount built in
+  // Actually: total cost is fixed. Newbies pay half of their "fair share" of court fee.
+  // Fair share of court per person = courtFee / attendeeCount
+  // Fair share of shuttle per person = shuttleTotal / attendeeCount
+  // Newbie pays: courtFee/(attendeeCount*2) + shuttleTotal/attendeeCount
+  // Regular pays: courtFee/attendeeCount + shuttleTotal/attendeeCount
+
+  const n = act.attendees.length;
+  const courtPerPerson = act.courtFee / n;
+  const shuttlePerPerson = shuttleTotal / n;
+
+  let maxCost = 0;
+  act.attendees.forEach(mid => {
+    const attendances = countAttendanceForMemberBefore(act.id, mid);
+    const isNewbie = attendances < newbieCount;
+    const cost = (isNewbie ? courtPerPerson * 0.5 : courtPerPerson) + shuttlePerPerson;
+    if (cost > maxCost) maxCost = cost;
+  });
+
+  return Math.round(maxCost);
+}
+
+function countAttendanceForMemberBefore(activityId, memberId) {
+  let count = 0;
+  data.activities.forEach(act => {
+    if (act.id === activityId) return; // Don't count self
+    if (act.attendees.includes(memberId)) count++;
+  });
+  return count;
+}
+
+function showActivityDetail(id) {
+  const act = data.activities.find(a => a.id === id);
+  if (!act) return;
+  const newbieCount = data.settings.newbieCount || 2;
+  const shuttleTotal = act.shuttlePrice * act.shuttleCount;
+  const n = act.attendees.length;
+  const courtPerPerson = n > 0 ? act.courtFee / n : 0;
+  const shuttlePerPerson = n > 0 ? shuttleTotal / n : 0;
+
+  let rows = '';
+  let totalAll = 0;
+  const memberMap = {};
+  data.members.forEach(m => memberMap[m.id] = m.name);
+
+  act.attendees.forEach(mid => {
+    const name = memberMap[mid] || '未知';
+    const attendances = countAttendanceForMemberBefore(act.id, mid);
+    const isNewbie = attendances < newbieCount;
+    const courtShare = isNewbie ? courtPerPerson * 0.5 : courtPerPerson;
+    const cost = Math.round(courtShare + shuttlePerPerson);
+    totalAll += cost;
+    rows += `<tr>
+      <td>${esc(name)}${isNewbie ? ' 👶' : ''}</td>
+      <td class="amount">${Math.round(courtShare)}</td>
+      <td class="amount">${Math.round(shuttlePerPerson)}</td>
+      <td class="amount" style="font-weight:800;color:var(--primary);">${cost}</td>
+    </tr>`;
+  });
+
+  const container = document.getElementById('modalContent');
+  container.innerHTML = `
+    <div style="text-align:center;margin-bottom:20px;">
+      <div style="font-size:14px;color:var(--text-light);">${formatDate(act.date)}</div>
+      <div style="font-size:28px;font-weight:800;color:var(--primary);margin-top:8px;">每人 ${calcPerPerson(act)} 元</div>
+    </div>
+    <div class="card" style="background:#FFF8F0;border-color:rgba(255,107,53,0.15);">
+      <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px;">
+        <span>🏟️ 場地費</span><span style="font-weight:700;">${act.courtFee} 元</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px;">
+        <span>🏸 球費（${act.shuttleCount}桶 × ${act.shuttlePrice}）</span><span style="font-weight:700;">${shuttleTotal} 元</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:14px;padding-top:8px;border-top:2px solid var(--border);">
+        <span style="font-weight:700;">總計</span><span style="font-weight:800;color:var(--primary);">${act.courtFee + shuttleTotal} 元</span>
+      </div>
+    </div>
+    <table class="breakdown-table">
+      <thead><tr><th>姓名</th><th>場地費</th><th>球費</th><th>合計</th></tr></thead>
+      <tbody>${rows}</tbody>
+      <tfoot><tr><td style="font-weight:800;">總計 ${n} 人</td><td class="amount">${Math.round(courtPerPerson * n)}</td><td class="amount">${Math.round(shuttlePerPerson * n)}</td><td class="amount" style="color:var(--primary);font-size:16px;">${totalAll}</td></tr></tfoot>
+    </table>
+    <div class="activity-actions">
+      <button class="btn btn-danger btn-sm" onclick="deleteActivity(${act.id})">🗑️ 刪除此活動</button>
+    </div>
+    <div style="margin-top:16px;">
+      <button class="btn btn-outline" style="width:100%;" onclick="document.getElementById('activityModal').classList.remove('show')">關閉</button>
+    </div>
+  `;
+  document.getElementById('activityModal').classList.add('show');
+}
+
+// Close modals on overlay click
+document.getElementById('activityModal').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('show');
+});
+document.getElementById('newActivityModal').addEventListener('click', function(e) {
+  if (e.target === this) closeNewActivity();
+});
+
+// ===== SUMMARY =====
+function renderSummary() {
+  const bar = document.getElementById('summaryBar');
+  const content = document.getElementById('summaryContent');
+
+  if (data.activities.length === 0) {
+    bar.innerHTML = '';
+    content.innerHTML = '<div class="empty"><div class="icon">📊</div><p>尚無活動記錄</p></div>';
+    return;
+  }
+
+  const totalRevenue = data.activities.reduce((s, a) => s + a.courtFee + a.shuttlePrice * a.shuttleCount, 0);
+  const totalSessions = data.activities.length;
+  const totalAttendees = data.activities.reduce((s, a) => s + a.attendees.length, 0);
+
+  bar.innerHTML = `
+    <div class="summary-item"><div class="label">活動次數</div><div class="value">${totalSessions}</div></div>
+    <div class="summary-item"><div class="label">總參與人次</div><div class="value">${totalAttendees}</div></div>
+    <div class="summary-item"><div class="label">總金額</div><div class="value">${Math.round(totalRevenue)}</div></div>
+  `;
+
+  // Per-person summary
+  const personSummary = {};
+  data.members.forEach(m => { personSummary[m.id] = { name: m.name, total: 0, times: 0 }; });
+
+  data.activities.forEach(act => {
+    const shuttleTotal = act.shuttlePrice * act.shuttleCount;
+    const n = act.attendees.length;
+    const courtPerPerson = n > 0 ? act.courtFee / n : 0;
+    const shuttlePerPerson = n > 0 ? shuttleTotal / n : 0;
+
+    act.attendees.forEach(mid => {
+      if (!personSummary[mid]) return;
+      const attendances = countAttendanceForMemberBefore(act.id, mid);
+      const isNewbie = attendances < (data.settings.newbieCount || 2);
+      const cost = Math.round((isNewbie ? courtPerPerson * 0.5 : courtPerPerson) + shuttlePerPerson);
+      personSummary[mid].total += cost;
+      personSummary[mid].times++;
+    });
+  });
+
+  const sorted = Object.values(personSummary).filter(p => p.times > 0).sort((a, b) => b.total - a.total);
+
+  if (sorted.length === 0) {
+    content.innerHTML = '<div class="empty"><p>暫無資料</p></div>';
+    return;
+  }
+
+  content.innerHTML = `
+    <div class="card">
+      <div class="card-title"><span class="icon">💰</span> 每人累計花費</div>
+      ${sorted.map((p, i) => `<div class="member-item">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:18px;font-weight:800;color:${i === 0 ? 'var(--primary)' : 'var(--text-light)'};">${i + 1}</span>
+          <div>
+            <div class="member-name">${esc(p.name)}</div>
+            <div class="member-meta">參加 ${p.times} 次</div>
+          </div>
+        </div>
+        <div style="font-size:20px;font-weight:800;color:var(--primary);">${Math.round(p.total)} 元</div>
+      </div>`).join('')}
+    </div>
+  `;
+}
+
+// ===== SETTINGS =====
+function saveSettings() {
+  data.settings.newbieCount = parseInt(document.getElementById('settingNewbieCount').value) || 2;
+  saveData(data);
+  showToast('設定已儲存');
+}
+
+function loadSettings() {
+  document.getElementById('settingNewbieCount').value = data.settings.newbieCount || 2;
+}
+
+// ===== DATA MANAGEMENT =====
+function exportData() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `羽球社資料_${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('匯出成功');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (imported.members && imported.activities) {
+        data = imported;
+        saveData(data);
+        renderAll();
+        loadSettings();
+        showToast('匯入成功');
+      } else {
+        showToast('檔案格式不正確');
+      }
+    } catch { showToast('讀取失敗'); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function clearAllData() {
+  if (!confirm('確定要清除所有資料？此操作無法復原！')) return;
+  if (!confirm('再次確認：真的要清除一切嗎？')) return;
+  data = { members: [], activities: [], settings: { newbieCount: 2 } };
+  saveData(data);
+  renderAll();
+  loadSettings();
+  showToast('已清除所有資料');
+}
+
+// ===== UTILS =====
+function esc(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function todayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const year = d.getFullYear();
+  const month = d.getMonth() + 1;
+  const day = d.getDate();
+  return `${year}/${month}/${day}`;
+}
+
+// ===== RENDER ALL =====
+function renderAll() {
+  renderMembers();
+  renderActivities();
+}
+
+// ===== INIT =====
+renderAll();
+loadSettings();
+</script>
+</body>
+</html>
